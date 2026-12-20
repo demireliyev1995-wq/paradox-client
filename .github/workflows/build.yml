@@ -1,9 +1,5 @@
-name: Derle
-on:
-  workflow_dispatch:
-  push:
-permissions:
-  contents: write
+name: build
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,14 +9,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Zip ac ve derle
-        run: |
-          unzip -q ./*.zip -d proje
-          cd "$(dirname "$(find proje -name gradlew | head -1)")"
-          chmod +x gradlew
-          ./gradlew build --no-daemon
-          cp build/libs/paradox-client-1.0.0.jar "$GITHUB_WORKSPACE/paradox.jar"
-      - name: Releases'e koy
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create v1.0.${{ github.run_number }} paradox.jar --title "Paradox Client" --notes "Derleme"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.8
+      - run: gradle build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paradox-client
+          path: build/libs/*.jar
